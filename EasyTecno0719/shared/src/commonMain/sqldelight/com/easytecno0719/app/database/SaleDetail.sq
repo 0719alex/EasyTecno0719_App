@@ -1,0 +1,36 @@
+-- Detalle de venta local (equivale a "Api DetalleFacturas")
+CREATE TABLE SaleDetailEntity (
+    localId             TEXT    NOT NULL PRIMARY KEY,
+    saleHeaderLocalId   TEXT    NOT NULL,
+    ccProducto          TEXT    NOT NULL,
+    codigoBarra         TEXT,
+    articulo            TEXT    NOT NULL,
+    nPrecio             TEXT    NOT NULL,
+    descuentoProducto   REAL    NOT NULL DEFAULT 0,
+    exentoGrabado       TEXT    NOT NULL,
+    imeiSerie           TEXT,
+    seleccionPrecio     TEXT    NOT NULL,
+    precioUnidad        REAL    NOT NULL,
+    cantidad            REAL    NOT NULL,
+    undFac              REAL    NOT NULL,
+    totalLinea          REAL    NOT NULL,
+    FOREIGN KEY (saleHeaderLocalId) REFERENCES SaleHeaderEntity(localId) ON DELETE CASCADE
+);
+
+CREATE INDEX sale_detail_header_idx ON SaleDetailEntity(saleHeaderLocalId);
+
+insert:
+INSERT INTO SaleDetailEntity (
+    localId, saleHeaderLocalId, ccProducto, codigoBarra, articulo, nPrecio,
+    descuentoProducto, exentoGrabado, imeiSerie, seleccionPrecio, precioUnidad,
+    cantidad, undFac, totalLinea
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectByHeader:
+SELECT * FROM SaleDetailEntity WHERE saleHeaderLocalId = ?;
+
+deleteByHeader:
+DELETE FROM SaleDetailEntity WHERE saleHeaderLocalId = ?;
+
+deleteAll:
+DELETE FROM SaleDetailEntity;

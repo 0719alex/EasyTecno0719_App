@@ -1,0 +1,25 @@
+-- Códigos de barra del producto (campo con repeticiones en FileMaker -> tabla 1:N)
+CREATE TABLE ProductBarcodeEntity (
+    id            INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    ccProducto    TEXT    NOT NULL,
+    codigoBarra   TEXT    NOT NULL,
+    FOREIGN KEY (ccProducto) REFERENCES ProductEntity(ccProducto) ON DELETE CASCADE
+);
+
+CREATE UNIQUE INDEX product_barcode_unique_idx ON ProductBarcodeEntity(ccProducto, codigoBarra);
+CREATE INDEX product_barcode_lookup_idx ON ProductBarcodeEntity(codigoBarra);
+
+insertBarcode:
+INSERT OR IGNORE INTO ProductBarcodeEntity (ccProducto, codigoBarra) VALUES (?, ?);
+
+selectByProduct:
+SELECT * FROM ProductBarcodeEntity WHERE ccProducto = ?;
+
+selectByBarcode:
+SELECT * FROM ProductBarcodeEntity WHERE codigoBarra = ?;
+
+deleteByProduct:
+DELETE FROM ProductBarcodeEntity WHERE ccProducto = ?;
+
+deleteAll:
+DELETE FROM ProductBarcodeEntity;

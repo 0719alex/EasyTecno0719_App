@@ -1,0 +1,45 @@
+-- Clientes (origen: FileMaker "Api Clientes").
+CREATE TABLE ClientEntity (
+    idCliente         TEXT    NOT NULL PRIMARY KEY,
+    nombre            TEXT    NOT NULL,
+    direccion1        TEXT,
+    direccion2        TEXT,
+    identidad         TEXT,
+    rtn               TEXT,
+    personaContacto   TEXT,
+    telefonoMovil     TEXT,
+    telefonoContacto  TEXT,
+    saldoPorCobrar    REAL    NOT NULL DEFAULT 0,
+    lastSyncedAt      INTEGER NOT NULL
+);
+
+CREATE INDEX client_nombre_idx ON ClientEntity(nombre);
+
+upsert:
+INSERT INTO ClientEntity (
+    idCliente, nombre, direccion1, direccion2, identidad, rtn,
+    personaContacto, telefonoMovil, telefonoContacto, saldoPorCobrar, lastSyncedAt
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(idCliente) DO UPDATE SET
+    nombre = excluded.nombre,
+    direccion1 = excluded.direccion1,
+    direccion2 = excluded.direccion2,
+    identidad = excluded.identidad,
+    rtn = excluded.rtn,
+    personaContacto = excluded.personaContacto,
+    telefonoMovil = excluded.telefonoMovil,
+    telefonoContacto = excluded.telefonoContacto,
+    saldoPorCobrar = excluded.saldoPorCobrar,
+    lastSyncedAt = excluded.lastSyncedAt;
+
+selectAll:
+SELECT * FROM ClientEntity ORDER BY nombre ASC;
+
+searchByName:
+SELECT * FROM ClientEntity WHERE nombre LIKE '%' || :query || '%' OR idCliente LIKE '%' || :query || '%' LIMIT :limit;
+
+selectById:
+SELECT * FROM ClientEntity WHERE idCliente = ?;
+
+deleteAll:
+DELETE FROM ClientEntity;

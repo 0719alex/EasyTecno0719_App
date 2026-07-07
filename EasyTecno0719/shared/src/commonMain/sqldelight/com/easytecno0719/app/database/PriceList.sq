@@ -1,0 +1,35 @@
+-- Listas de precios (origen: FileMaker "Api Precios Producto")
+CREATE TABLE PriceListEntity (
+    id            INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    ccProducto    TEXT    NOT NULL,
+    codigoBarra   TEXT,
+    nPrecio       TEXT    NOT NULL,
+    precio1       REAL    NOT NULL DEFAULT 0,
+    precio2       REAL    NOT NULL DEFAULT 0,
+    precio3       REAL    NOT NULL DEFAULT 0,
+    precio4       REAL    NOT NULL DEFAULT 0,
+    lastSyncedAt  INTEGER NOT NULL,
+    FOREIGN KEY (ccProducto) REFERENCES ProductEntity(ccProducto) ON DELETE CASCADE
+);
+
+CREATE UNIQUE INDEX price_list_unique_idx ON PriceListEntity(ccProducto, nPrecio);
+
+upsert:
+INSERT INTO PriceListEntity (ccProducto, codigoBarra, nPrecio, precio1, precio2, precio3, precio4, lastSyncedAt)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(ccProducto, nPrecio) DO UPDATE SET
+    codigoBarra = excluded.codigoBarra,
+    precio1 = excluded.precio1,
+    precio2 = excluded.precio2,
+    precio3 = excluded.precio3,
+    precio4 = excluded.precio4,
+    lastSyncedAt = excluded.lastSyncedAt;
+
+selectByProductAndList:
+SELECT * FROM PriceListEntity WHERE ccProducto = :ccProducto AND nPrecio = :nPrecio LIMIT 1;
+
+selectByProduct:
+SELECT * FROM PriceListEntity WHERE ccProducto = ?;
+
+deleteAll:
+DELETE FROM PriceListEntity;

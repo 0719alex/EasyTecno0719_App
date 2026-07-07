@@ -1,0 +1,23 @@
+-- Bitácora de ejecuciones del motor de sincronización (auditoría / diagnóstico).
+CREATE TABLE SyncLogEntity (
+    id                INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    type              TEXT    NOT NULL,
+    startedAt         INTEGER NOT NULL,
+    finishedAt        INTEGER,
+    success           INTEGER NOT NULL DEFAULT 0,
+    itemsProcessed    INTEGER NOT NULL DEFAULT 0,
+    errorMessage      TEXT
+);
+
+insert:
+INSERT INTO SyncLogEntity (type, startedAt, finishedAt, success, itemsProcessed, errorMessage)
+VALUES (?, ?, ?, ?, ?, ?);
+
+selectLatest:
+SELECT * FROM SyncLogEntity ORDER BY startedAt DESC LIMIT :limit;
+
+selectLatestByType:
+SELECT * FROM SyncLogEntity WHERE type = ? ORDER BY startedAt DESC LIMIT 1;
+
+deleteOlderThan:
+DELETE FROM SyncLogEntity WHERE startedAt < ?;

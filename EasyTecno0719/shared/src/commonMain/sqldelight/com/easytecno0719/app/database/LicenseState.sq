@@ -1,0 +1,26 @@
+-- Estado de activación de licencia. Fila única (singleton) para exigir la
+-- validación contra "SerialesLicencias" solamente una vez por dispositivo.
+CREATE TABLE LicenseStateEntity (
+    id            INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+    serial        TEXT    NOT NULL,
+    deviceId      TEXT    NOT NULL,
+    ipServidor    TEXT    NOT NULL,
+    validated     INTEGER NOT NULL DEFAULT 0,
+    validatedAt   INTEGER
+);
+
+upsert:
+INSERT INTO LicenseStateEntity (id, serial, deviceId, ipServidor, validated, validatedAt)
+VALUES (1, ?, ?, ?, ?, ?)
+ON CONFLICT(id) DO UPDATE SET
+    serial = excluded.serial,
+    deviceId = excluded.deviceId,
+    ipServidor = excluded.ipServidor,
+    validated = excluded.validated,
+    validatedAt = excluded.validatedAt;
+
+selectState:
+SELECT * FROM LicenseStateEntity WHERE id = 1;
+
+clear:
+DELETE FROM LicenseStateEntity;

@@ -1,0 +1,63 @@
+-- Encabezado de venta local (equivale a "Api Facturas"). Se crea con un UUID local
+-- y se sincroniza con estado PENDING/SYNCING/SYNCED/FAILED hacia FileMaker.
+CREATE TABLE SaleHeaderEntity (
+    localId          TEXT    NOT NULL PRIMARY KEY,
+    idFacturaRemote  TEXT,
+    idCliente        TEXT    NOT NULL,
+    nombreCliente    TEXT    NOT NULL,
+    tipo             TEXT    NOT NULL,
+    vendedor         TEXT    NOT NULL,
+    cajero           TEXT    NOT NULL,
+    metodoPago       TEXT    NOT NULL,
+    fechaCobro       INTEGER NOT NULL,
+    subtotal         REAL    NOT NULL,
+    impuestos        REAL    NOT NULL,
+    total            REAL    NOT NULL,
+    syncStatus       TEXT    NOT NULL DEFAULT 'PENDING',
+    syncAttempts     INTEGER NOT NULL DEFAULT 0,
+    syncError        TEXT,
+    createdAt        INTEGER NOT NULL,
+    updatedAt        INTEGER NOT NULL
+);
+
+CREATE INDEX sale_header_status_idx ON SaleHeaderEntity(syncStatus);
+CREATE INDEX sale_header_created_idx ON SaleHeaderEntity(createdAt);
+
+insert:
+INSERT INTO SaleHeaderEntity (
+    localId, idFacturaRemote, idCliente, nombreCliente, tipo, vendedor, cajero,
+    metodoPago, fechaCobro, subtotal, impuestos, total, syncStatus, syncAttempts,
+    syncError, createdAt, updatedAt
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectByLocalId:
+SELECT * FROM SaleHeaderEntity WHERE localId = ?;
+
+selectPending:
+SELECT * FROM SaleHeaderEntity WHERE syncStatus IN ('PENDING', 'FAILED') ORDER BY createdAt ASC;
+
+selectAllOrderedByDate:
+SELECT * FROM SaleHeaderEntity ORDER BY createdAt DESC;
+
+selectByStatus:
+SELECT * FROM SaleHeaderEntity WHERE syncStatus = ? ORDER BY createdAt DESC;
+
+markSyncing:
+UPDATE SaleHeaderEntity SET syncStatus = 'SYNCING', updatedAt = ? WHERE localId = ?;
+
+markSynced:
+UPDATE SaleHeaderEntity SET syncStatus = 'SYNCED', idFacturaRemote = ?, syncError = NULL, updatedAt = ? WHERE localId = ?;
+
+markFailed:
+UPDATE SaleHeaderEntity
+SET syncStatus = 'FAILED', syncAttempts = syncAttempts + 1, syncError = ?, updatedAt = ?
+WHERE localId = ?;
+
+resetToPending:
+UPDATE SaleHeaderEntity SET syncStatus = 'PENDING', updatedAt = ? WHERE localId = ?;
+
+countPending:
+SELECT COUNT(*) FROM SaleHeaderEntity WHERE syncStatus IN ('PENDING', 'FAILED');
+
+deleteAll:
+DELETE FROM SaleHeaderEntity;

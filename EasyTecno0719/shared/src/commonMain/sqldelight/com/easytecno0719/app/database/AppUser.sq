@@ -1,0 +1,27 @@
+-- Caché local de usuarios para permitir login offline (origen: FileMaker "Api Usuarios").
+-- La contraseña NUNCA se guarda en texto plano: se guarda un hash SHA-256 + salt local.
+CREATE TABLE AppUserEntity (
+    usuario          TEXT    NOT NULL PRIMARY KEY,
+    passwordHash     TEXT    NOT NULL,
+    tipoUsuario      TEXT    NOT NULL,
+    activo           INTEGER NOT NULL DEFAULT 1,
+    lastSyncedAt     INTEGER NOT NULL
+);
+
+upsert:
+INSERT INTO AppUserEntity (usuario, passwordHash, tipoUsuario, activo, lastSyncedAt)
+VALUES (?, ?, ?, ?, ?)
+ON CONFLICT(usuario) DO UPDATE SET
+    passwordHash = excluded.passwordHash,
+    tipoUsuario = excluded.tipoUsuario,
+    activo = excluded.activo,
+    lastSyncedAt = excluded.lastSyncedAt;
+
+selectByUsername:
+SELECT * FROM AppUserEntity WHERE usuario = ? AND activo = 1;
+
+selectAll:
+SELECT * FROM AppUserEntity;
+
+deleteAll:
+DELETE FROM AppUserEntity;

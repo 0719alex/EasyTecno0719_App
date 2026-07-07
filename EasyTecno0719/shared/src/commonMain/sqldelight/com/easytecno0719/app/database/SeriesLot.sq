@@ -1,0 +1,44 @@
+-- Números de serie / IMEI / Lotes (origen: FileMaker "Api Series")
+CREATE TABLE SeriesLotEntity (
+    id            INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    ccProducto    TEXT    NOT NULL,
+    codigoBarra   TEXT,
+    articulo      TEXT,
+    lote          TEXT,
+    serieImei     TEXT    NOT NULL,
+    estado        TEXT    NOT NULL,
+    lastSyncedAt  INTEGER NOT NULL,
+    FOREIGN KEY (ccProducto) REFERENCES ProductEntity(ccProducto) ON DELETE CASCADE
+);
+
+CREATE UNIQUE INDEX series_unique_idx ON SeriesLotEntity(ccProducto, serieImei);
+CREATE INDEX series_estado_idx ON SeriesLotEntity(estado);
+CREATE INDEX series_producto_estado_idx ON SeriesLotEntity(ccProducto, estado);
+
+upsert:
+INSERT INTO SeriesLotEntity (ccProducto, codigoBarra, articulo, lote, serieImei, estado, lastSyncedAt)
+VALUES (?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(ccProducto, serieImei) DO UPDATE SET
+    codigoBarra = excluded.codigoBarra,
+    articulo = excluded.articulo,
+    lote = excluded.lote,
+    estado = excluded.estado,
+    lastSyncedAt = excluded.lastSyncedAt;
+
+selectAvailableByProduct:
+SELECT * FROM SeriesLotEntity WHERE ccProducto = :ccProducto AND estado = 'DISPONIBLE' ORDER BY serieImei ASC;
+
+searchAvailable:
+SELECT * FROM SeriesLotEntity
+WHERE estado = 'DISPONIBLE'
+  AND (serieImei LIKE '%' || :query || '%' OR lote LIKE '%' || :query || '%')
+LIMIT :limit;
+
+markAsUsed:
+UPDATE SeriesLotEntity SET estado = 'VENDIDO' WHERE ccProducto = ? AND serieImei = ?;
+
+markAsAvailable:
+UPDATE SeriesLotEntity SET estado = 'DISPONIBLE' WHERE ccProducto = ? AND serieImei = ?;
+
+deleteAll:
+DELETE FROM SeriesLotEntity;

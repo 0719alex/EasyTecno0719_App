@@ -1,0 +1,73 @@
+-- Catálogo de productos (origen: FileMaker "Api Productos")
+CREATE TABLE ProductEntity (
+    ccProducto      TEXT    NOT NULL PRIMARY KEY,
+    articulo        TEXT    NOT NULL,
+    categoria       TEXT,
+    imagenUrl       TEXT,
+    existencias     REAL    NOT NULL DEFAULT 0,
+    descripcion1    TEXT,
+    descripcion2    TEXT,
+    descripcion3    TEXT,
+    descripcion4    TEXT,
+    estadoArticulo  TEXT,
+    undXCaja        REAL    NOT NULL DEFAULT 1,
+    undXPaq         REAL    NOT NULL DEFAULT 1,
+    porcentajeIsv   REAL    NOT NULL DEFAULT 0,
+    lastSyncedAt    INTEGER NOT NULL
+);
+
+CREATE INDEX product_articulo_idx ON ProductEntity(articulo);
+CREATE INDEX product_categoria_idx ON ProductEntity(categoria);
+
+upsert:
+INSERT INTO ProductEntity (
+    ccProducto, articulo, categoria, imagenUrl, existencias,
+    descripcion1, descripcion2, descripcion3, descripcion4,
+    estadoArticulo, undXCaja, undXPaq, porcentajeIsv, lastSyncedAt
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(ccProducto) DO UPDATE SET
+    articulo = excluded.articulo,
+    categoria = excluded.categoria,
+    imagenUrl = excluded.imagenUrl,
+    existencias = excluded.existencias,
+    descripcion1 = excluded.descripcion1,
+    descripcion2 = excluded.descripcion2,
+    descripcion3 = excluded.descripcion3,
+    descripcion4 = excluded.descripcion4,
+    estadoArticulo = excluded.estadoArticulo,
+    undXCaja = excluded.undXCaja,
+    undXPaq = excluded.undXPaq,
+    porcentajeIsv = excluded.porcentajeIsv,
+    lastSyncedAt = excluded.lastSyncedAt;
+
+selectAll:
+SELECT * FROM ProductEntity ORDER BY articulo ASC;
+
+selectById:
+SELECT * FROM ProductEntity WHERE ccProducto = ?;
+
+-- Usada por la validación de existencias "justo a tiempo" al confirmar una venta:
+-- corrige el stock cacheado localmente con el valor real devuelto por FileMaker.
+updateStock:
+UPDATE ProductEntity SET existencias = ? WHERE ccProducto = ?;
+
+searchByText:
+SELECT DISTINCT p.* FROM ProductEntity p
+LEFT JOIN ProductBarcodeEntity b ON b.ccProducto = p.ccProducto
+WHERE p.articulo LIKE '%' || :query || '%'
+   OR p.ccProducto LIKE '%' || :query || '%'
+   OR b.codigoBarra LIKE '%' || :query || '%'
+ORDER BY p.articulo ASC
+LIMIT :limit;
+
+findByBarcodeExact:
+SELECT p.* FROM ProductEntity p
+INNER JOIN ProductBarcodeEntity b ON b.ccProducto = p.ccProducto
+WHERE b.codigoBarra = :codigoBarra
+LIMIT 1;
+
+deleteAll:
+DELETE FROM ProductEntity;
+
+countAll:
+SELECT COUNT(*) FROM ProductEntity;
